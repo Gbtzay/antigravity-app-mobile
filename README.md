@@ -31,7 +31,10 @@ Antigravity Mobile 是一个运行在**未 Root Android 手机**上的原生 And
   - 关卡 B（官方客户端启动、OAuth 登录与在线对话）：[docs/validation/oneplus8t-client.md](docs/validation/oneplus8t-client.md)
   - 关卡 C（SAF 项目管理、持久化与测试夹具）：[docs/validation/oneplus8t-agent.md](docs/validation/oneplus8t-agent.md)
 
-## 致谢与上游项目
+## 致谢与贡献者
+
+- **维护者**：[Gbtzay](https://github.com/Gbtzay) (`xB70sR17`)
+- **AI 协作撰稿与开发**：Antigravity（Google DeepMind 开发的 AI 编程助手；仅作为开发协作工具参与，不代表 Google 官方背书）
 
 本项目在宿主构建、X11 显示与 PRoot 适配过程中参考或使用了以下开源项目：
 
