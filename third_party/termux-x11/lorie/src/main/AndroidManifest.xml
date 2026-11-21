@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audited minimal manifest for embedded Termux:X11 library.
+     WRITE_SECURE_SETTINGS, KeyInterceptor AccessibilityService, exported
+     Termux receivers/activities, and com.termux queries are deliberately
+     excluded. The host application owns permissions and components. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

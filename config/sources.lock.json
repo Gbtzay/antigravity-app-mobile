@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "codex-desktop-android",
+      "kind": "git",
+      "url": "https://github.com/JinShichang/codex-desktop-android.git",
+      "revision": "0f33100cce568926ddf9f887bb4ac8890a35e43f",
+      "role": "reference"
+    },
+    {
+      "id": "dsh-go",
+      "kind": "git",
+      "url": "https://github.com/ccch1mneyyy/dsh-Go.git",
+      "revision": "2e34b4c8c684e9ec549e518a0b9ec146c6e3b5c0",
+      "role": "reference"
+    },
+    {
+      "id": "proot",
+      "kind": "git",
+      "url": "https://github.com/termux/proot.git",
+      "revision": "7266fb3e8516535682f5a9c8f3a7e70f6506eddb",
+      "role": "runtime"
+    },
+    {
+      "id": "android-shmem",
+      "kind": "git",
+      "url": "https://github.com/termux/libandroid-shmem.git",
+      "revision": "7f0bd7e25dbdd146265aff7c6a890029e374622d",
+      "role": "runtime"
+    }
+  ]
+}

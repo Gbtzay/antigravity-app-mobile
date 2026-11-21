@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "candidate": {
+    "requested_version": "2.32.1",
+    "archive": "downloads/client/Antigravity-2.32.1-arm64.tar.gz",
+    "sha256": "473e4cf16aed6f5f289118309f104deb1650245393d0f1e9d2a40b53e73236c9",
+    "bytes": 212761213,
+    "internal_version_file": "Antigravity-arm64/version",
+    "internal_version": "44.9.1",
+    "entrypoint": "Antigravity-arm64/antigravity"
+  },
+  "static_inspection": {
+    "status": "static-inspected",
+    "report": "out/project-review-client-explicit.json",
+    "device_verified": false,
+    "elf_architectures": [
+      "aarch64"
+    ],
+    "main_interpreter": "/lib/ld-linux-aarch64.so.1",
+    "auxiliary_interpreters": [
+      "/lib/ld-linux-aarch64.so.1",
+      "/usr/grte/v5/lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "provenance": {
+    "source_url": null,
+    "status": "local-archive-inspected",
+    "note": "The archive was inspected locally. A redistributable release must record and verify its authorized upstream source separately."
+  },
+  "runtime_review": {
+    "status": "blocked-until-device-review",
+    "blockers": [
+      "The Debian ARM64 guest must provide the main ELF glibc, GTK, X11, audio, and device-library dependencies.",
+      "resources/bin/webm_encoder names /usr/grte/v5/lib/ld-linux-aarch64.so.1; whether this helper is required and how it will run in the guest is unverified.",
+      "Authentication callback, credential storage, Electron sandbox behavior, and real Agent execution have not been tested on the target device."
+    ]
+  }
+}

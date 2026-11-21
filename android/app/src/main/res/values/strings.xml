@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Antigravity Mobile</string>
+    <string name="screen_title">Antigravity Mobile</string>
+    <string name="screen_subtitle">本地 Android 宿主</string>
+    <string name="install">安装环境</string>
+    <string name="start">启动</string>
+    <string name="stop">停止</string>
+    <string name="display">显示</string>
+    <string name="import_project">导入项目 (SAF)</string>
+    <string name="export_project">导出项目 (SAF)</string>
+    <string name="diagnostics">诊断</string>
+    <string name="status_label">状态</string>
+    <string name="status_not_installed">尚未安装运行环境</string>
+</resources>

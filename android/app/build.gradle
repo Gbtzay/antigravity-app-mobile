@@ -1,0 +1,172 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.antigravitymobile'
+    compileSdk 37
+    buildToolsVersion '37.0.0'
+    ndkVersion '29.0.14206865'
+
+    defaultConfig {
+        applicationId 'io.github.antigravitymobile'
+        minSdk 30
+        targetSdk 37
+        versionCode 1
+        versionName '0.1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += ['**/*.so']
+        }
+    }
+}
+
+def nativeRuntimeProperty = providers.gradleProperty('antigravityNativeRuntime')
+def nativeRuntimeAssets = file("$buildDir/generated/antigravity-native-assets")
+def nativeRuntimeJniLibs = file("$buildDir/generated/antigravity-native-jnilibs")
+def x11JniProperty = providers.gradleProperty('antigravityX11Jni')
+def x11JniLibs = file("$buildDir/generated/antigravity-x11-jnilibs")
+def rootfsProperty = providers.gradleProperty('antigravityRootfsAssets')
+def rootfsAssets = file("$buildDir/generated/antigravity-rootfs-assets")
+
+tasks.register('prepareAntigravityNativeRuntime') {
+    inputs.property('nativeRuntime', nativeRuntimeProperty.orElse(''))
+    outputs.dir(nativeRuntimeAssets)
+    outputs.dir(nativeRuntimeJniLibs)
+    doFirst {
+        File destination = nativeRuntimeAssets
+        File jniDestination = nativeRuntimeJniLibs
+        if (!nativeRuntimeProperty.isPresent()) {
+            project.delete(destination)
+            project.delete(jniDestination)
+            return
+        }
+        File source = file(nativeRuntimeProperty.get())
+        File manifest = new File(source.parentFile, 'manifest.json')
+        if (!source.isDirectory()) {
+            throw new GradleException("native runtime directory does not exist: ${source}")
+        }
+        if (!manifest.isFile()) {
+            throw new GradleException("native runtime manifest does not exist: ${manifest}")
+        }
+        project.delete(destination)
+        project.delete(jniDestination)
+        project.copy {
+            from(source)
+            into(new File(destination, 'runtime'))
+        }
+        project.copy {
+            from(manifest)
+            into(destination)
+        }
+        project.copy {
+            from(source)
+            include('arm64-v8a/*.so')
+            into(jniDestination)
+        }
+    }
+}
+
+tasks.register('prepareAntigravityRootfsAssets') {
+    inputs.property('rootfsAssets', rootfsProperty.orElse(''))
+    outputs.dir(rootfsAssets)
+    doFirst {
+        File destination = rootfsAssets
+        if (!rootfsProperty.isPresent()) {
+            project.delete(destination)
+            return
+        }
+        File source = file(rootfsProperty.get())
+        File manifest = new File(source, 'rootfs-manifest.json')
+        File rootfs = new File(source, 'rootfs')
+        if (!manifest.isFile()) {
+            throw new GradleException("rootfs asset manifest does not exist: ${manifest}")
+        }
+        if (!rootfs.isDirectory()) {
+            throw new GradleException("rootfs asset directory does not exist: ${rootfs}")
+        }
+        project.delete(destination)
+        project.copy {
+            from(manifest)
+            into(destination)
+        }
+        project.copy {
+            from(rootfs)
+            into(new File(destination, 'rootfs'))
+        }
+        File guest = new File(source, 'guest')
+        if (guest.isDirectory()) {
+            project.copy {
+                from(guest)
+                into(new File(destination, 'guest'))
+            }
+        }
+    }
+}
+
+tasks.register('prepareAntigravityX11Jni') {
+    inputs.property('x11Jni', x11JniProperty.orElse(''))
+    outputs.dir(x11JniLibs)
+    doFirst {
+        File destination = x11JniLibs
+        if (!x11JniProperty.isPresent()) {
+            project.delete(destination)
+            return
+        }
+        File source = file(x11JniProperty.get())
+        File lib = new File(source, 'arm64-v8a/libXlorie.so')
+        if (!lib.isFile()) {
+            throw new GradleException("X11 JNI library does not exist: ${lib}")
+        }
+        project.delete(destination)
+        project.copy {
+            from(source)
+            include('arm64-v8a/libXlorie.so')
+            into(destination)
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(tasks.named('prepareAntigravityNativeRuntime'))
+    dependsOn(tasks.named('prepareAntigravityX11Jni'))
+    dependsOn(tasks.named('prepareAntigravityRootfsAssets'))
+}
+
+android.sourceSets.main.assets.srcDir(nativeRuntimeAssets)
+android.sourceSets.main.assets.srcDir(rootfsAssets)
+android.sourceSets.main.jniLibs.srcDir(nativeRuntimeJniLibs)
+android.sourceSets.main.jniLibs.srcDir(x11JniLibs)
+
+dependencies {
+    implementation project(':lorie')
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    testImplementation 'junit:junit:4.13.2'
+}

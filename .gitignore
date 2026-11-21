@@ -1,0 +1,17 @@
+# 构建产物与本地环境
+/out/
+/downloads/
+/.tools/
+/.venv/
+**/__pycache__/
+*.py[cod]
+**/.gradle/
+**/build/
+**/local.properties
+# 凭据和设备私有资料
+*.jks
+*.keystore
+.env
+.env.*
+/credentials/
+/private/
