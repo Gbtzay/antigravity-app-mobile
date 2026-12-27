@@ -18,6 +18,7 @@ import com.termux.x11.ICmdEntryInterface;
 import io.github.antigravitymobile.display.X11DisplayServer;
 import io.github.antigravitymobile.install.AndroidAssetSource;
 import io.github.antigravitymobile.install.AppLayout;
+import io.github.antigravitymobile.install.DebClientInstaller;
 import io.github.antigravitymobile.install.InstallJournal;
 import io.github.antigravitymobile.install.RuntimeBundlePackageInstaller;
 
@@ -29,6 +30,9 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -64,6 +68,12 @@ public final class RuntimeService extends Service {
     private final Object logFileLock = new Object();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<WebUrlListener> webUrlListeners = new CopyOnWriteArrayList<>();
+    private final ExecutorService updaterExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "antigravity-client-updater");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicBoolean clientUpdateInProgress = new AtomicBoolean(false);
     private RuntimeServiceCoordinator coordinator;
     private RuntimeBundlePackageInstaller packageInstaller;
     private ProotLaunchSpecBuilder launchSpecBuilder;
@@ -107,6 +117,10 @@ public final class RuntimeService extends Service {
                 } else {
                     stopBrowserBridgePolling();
                     localWebUrl = null;
+                    if (snapshot.runtimeState().phase() == RuntimeState.Phase.STOPPED
+                            || snapshot.runtimeState().phase() == RuntimeState.Phase.CRASHED) {
+                        pollClientUpdaterBridgeOnce();
+                    }
                 }
                 appendSessionLog("state: install=" + snapshot.installPhase()
                         + " runtime=" + snapshot.runtimeState().phase()
@@ -154,6 +168,7 @@ public final class RuntimeService extends Service {
     @Override
     public void onDestroy() {
         stopBrowserBridgePolling();
+        updaterExecutor.shutdownNow();
         if (coordinator != null) {
             coordinator.close();
         }
@@ -234,6 +249,7 @@ public final class RuntimeService extends Service {
         if (layout == null) {
             return;
         }
+        pollClientUpdaterBridgeOnce();
         String url = BrowserBridge.consumePendingRequest(layout.browserBridgeDirectory());
         if (url == null) {
             return;
@@ -251,6 +267,76 @@ public final class RuntimeService extends Service {
         } catch (ActivityNotFoundException missing) {
             Log.w(LOG_TAG, "No browser available for " + safeOrigin);
             appendSessionLog("browser-bridge: no browser available");
+        }
+    }
+
+    private void pollClientUpdaterBridgeOnce() {
+        if (layout == null || clientUpdateInProgress.get()) {
+            return;
+        }
+        String debFileName = ClientUpdaterBridge.consumePendingRequest(layout.updaterBridgeDirectory());
+        if (debFileName == null) {
+            return;
+        }
+        if (!clientUpdateInProgress.compareAndSet(false, true)) {
+            return;
+        }
+        Log.i(LOG_TAG, "Received client auto-update request: " + debFileName);
+        appendSessionLog("client-updater: received request " + debFileName);
+        updaterExecutor.execute(() -> applyPendingClientUpdate(debFileName));
+    }
+
+    private void applyPendingClientUpdate(String debFileName) {
+        try {
+            updateNotificationMessage("正在安装 Antigravity 客户端更新…");
+            try {
+                coordinator.stop(3_000L).get();
+            } catch (Exception stopFailure) {
+                Log.w(LOG_TAG, "Error stopping session before client update", stopFailure);
+                appendSessionLog("client-updater: stop warning " + stopFailure.getMessage());
+            }
+
+            File pendingDir = layout.updaterCachePendingDirectory();
+            File debFile = new File(pendingDir, debFileName);
+            File updateInfoFile = new File(pendingDir, "update-info.json");
+            DebClientInstaller installer = new DebClientInstaller(layout);
+            DebClientInstaller.InstallResult result =
+                    installer.installPendingDeb(debFile, updateInfoFile);
+
+            // Best-effort cleanup of consumed pending update files.
+            //noinspection ResultOfMethodCallIgnored
+            debFile.delete();
+            //noinspection ResultOfMethodCallIgnored
+            updateInfoFile.delete();
+
+            String successMessage = "已更新至 Antigravity " + result.debVersion() + "，正在自动重启…";
+            Log.i(LOG_TAG, "Client update committed: " + result.version()
+                    + " (" + result.filesExtracted() + " files)");
+            appendSessionLog("client-updater: committed " + result.version()
+                    + " files=" + result.filesExtracted());
+            updateNotificationMessage(successMessage);
+            startRuntime();
+        } catch (Exception failure) {
+            String detail = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+            Log.e(LOG_TAG, "Client auto-update failed: " + detail, failure);
+            appendSessionLog("client-updater: failed " + detail);
+            updateNotificationMessage("客户端更新失败: " + detail);
+        } finally {
+            clientUpdateInProgress.set(false);
+        }
+    }
+
+    private void updateNotificationMessage(String text) {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) {
+            Notification notification = new Notification.Builder(this, CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Antigravity Mobile")
+                    .setContentText(text)
+                    .setOngoing(true)
+                    .setCategory(Notification.CATEGORY_SERVICE)
+                    .build();
+            manager.notify(NOTIFICATION_ID, notification);
         }
     }
 

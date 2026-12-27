@@ -25,3 +25,11 @@ Antigravity Mobile 是一个运行在未 Root Android 手机上的本地宿主�
    - 点击 **导入项目 (SAF)** 通过系统文件选择器选择手机中的项目文件夹，安全复制到私有目录 `/projects/<项目名>`。
    - 点击 **导出项目 (SAF)** 选择私有目录中的单个项目并导出到手机指定目录；导出过程严格隔离，绝不包含 `home/`、账号信息、凭据或日志。
 6. **诊断排查**：主界面点击 **诊断** 可查看当前 `native` / `rootfs` / `client` 版本指针、安装事务日志、X11 状态与最近访客输出日志。
+
+## 点击「检查更新」没有反应
+
+在 OnePlus 8T（Android 13）上验证的 Antigravity **2.32.1** 是从 Linux ARM64 的 `.tar.gz` 解包运行的，不是 AppImage。该版本的手动和定时检查共用同一个更新器。若客户端 `main.log` 出现 `APPIMAGE env is not defined, current application is not an AppImage`，更新器会在请求版本清单之前退出；这条日志并不表示「已经是最新版」。更换代理或重新安装 Android 宿主都不能解决这种打包格式不匹配的问题。
+
+2026-11-27，一加 8T 上从官方 `.deb` 部署的日常版 **2.35.2** 已能查询 [Linux ARM64 更新清单](https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-arm64-linux-arm64.yml)。如果配置了本机代理却收到 `ERR_EMPTY_RESPONSE`，先确认手机上的代理已开启：实测代理关闭时请求超时，开启后无需重装或修改地址，客户端即返回「已是最新版」。本次验证的是检查更新，尚未验证下一版的自动安装，详见[真机记录](validation/oneplus8t-client.md)。
+
+不要把 `APPIMAGE` 指向现有的 `antigravity` 可执行文件来强行启用更新：它不是可供更新器替换的 AppImage。对于现有安装，建议先将新版校验并解包到独立版本目录，用独立的用户目录验证启动和依赖，再停止旧会话、备份用户数据并切换版本。保留旧版本用于回退，无需清空项目或重装 Debian 环境。

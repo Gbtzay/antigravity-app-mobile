@@ -25,3 +25,10 @@
 ## 结论
 
 - 关卡 C 的 SAF 导入、全屏持久化、安全边界单测及验收夹具/脚本均已落地并通过验证；C-4 与 C-5 按用户决定本轮暂跳过，记录保持诚实透明，未将其虚标为真机已测。
+
+## 2026-11-27：Android 13 真机复测
+
+- **设备与安装包**：OnePlus 8T（KB2000），Android 13 / API 33，`arm64-v8a`，SELinux `Enforcing`。保留既有安装与数据；设备 APK 的 SHA-256 为 `e47f1d1cf8be6f0d015a19fa90195f880ba04dc5d6386a955805d99087e97ad4`，与本地 `antigravity-mobile-bundle-debug.apk` 一致。本次不是全新安装测试。
+- **启动通过**：控制台冷启动后显示「运行环境已就绪」，系统报告 `RuntimeService` 已进入前台。点击「启动」后，在应用 UID 下观察到 `libproot.so`、`openbox`、`antigravity` 与 `language_server` 进程，确认 `runtime/tmp/.X11-unix/X2` 是 Unix 套接字。此项仅验证启动，不代表已复测登录或在线对话。
+- **C-4：已确认修改前基线，未验收审批**。私有 `agent-smoke` 中的 `README.md`、`greet.sh`、`test.sh` 均与仓库夹具的 SHA-256 一致。在手机端运行 `sh ./test.sh` 得到预期的 `Hello, broken`，退出码为 `1`。没有修改夹具，也没有代替用户批准 Agent 操作。
+- **C-5：已到达系统授权，尚未确认导出**。从控制台选择「导出项目 (SAF)」→ `agent-smoke`，在系统选择器选中本轮新建的空目录 `Download/antigravity-check-20261127`。下一步是由用户在系统弹窗确认该目录，再比对导出的文件列表及三个文件的 SHA-256；弹窗出现本身不算通过。

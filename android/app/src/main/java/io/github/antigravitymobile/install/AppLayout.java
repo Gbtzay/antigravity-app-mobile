@@ -25,6 +25,7 @@ public final class AppLayout {
     private final File currentRootfsPointer;
     private final File client;
     private final File clientVersions;
+    private final File clientStaging;
     private final File currentClientPointer;
     private final File tmp;
     private final File shm;
@@ -46,6 +47,7 @@ public final class AppLayout {
         this.currentRootfsPointer = new File(rootfs, "current.txt");
         this.client = new File(this.root, "client");
         this.clientVersions = new File(client, "versions");
+        this.clientStaging = new File(client, ".staging");
         this.currentClientPointer = new File(client, "current.txt");
         this.tmp = new File(runtime, "tmp");
         this.shm = new File(runtime, "shm");
@@ -100,6 +102,10 @@ public final class AppLayout {
         return clientVersions;
     }
 
+    public File clientStagingDirectory() {
+        return clientStaging;
+    }
+
     public File currentClientPointer() {
         return currentClientPointer;
     }
@@ -146,6 +152,7 @@ public final class AppLayout {
         ensureDirectory(rootfsStaging);
         ensureDirectory(client);
         ensureDirectory(clientVersions);
+        ensureDirectory(clientStaging);
         ensureDirectory(tmp);
         ensureDirectory(shm);
         ensureDirectory(libAlias);
@@ -228,6 +235,14 @@ public final class AppLayout {
 
     public File browserBridgeDirectory() {
         return new File(tmp, "browser-bridge");
+    }
+
+    public File updaterBridgeDirectory() {
+        return new File(tmp, "updater-bridge");
+    }
+
+    public File updaterCachePendingDirectory() {
+        return new File(new File(new File(tmp, "cache"), "antigravity-updater"), "pending");
     }
 
     private static void ensureDirectory(File directory) throws IOException {
